@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>タップゲーム</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100vh;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* タイトル画面 */
+        #titleScreen {
+            text-align: center;
+        }
+
+        .title {
+            font-size: 4rem;
+            color: white;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            margin-bottom: 3rem;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .btn {
+            padding: 20px 60px;
+            font-size: 1.5rem;
+            background: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        /* ゲーム画面 */
+        #gameScreen {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .game-ui {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 30px;
+            z-index: 10;
+        }
+
+        .timer, .score {
+            background: rgba(255,255,255,0.9);
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .quit-btn {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 30px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #e74c3c;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .game-area {
+            position: absolute;
+            top: 100px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+        /*
+        .emoji {
+            position: absolute;
+            font-size: 3rem;
+            cursor: pointer;
+            transition: transform 0.1s;
+            animation: appear 0.3s ease-out;
+        }
+        */
+        /* 画像を使用する場合はこちら */
+        .emoji {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            animation: appear 0.3s ease-out;
+        }
+        
+        .emoji img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        @keyframes appear {
+            from {
+                transform: scale(0);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .emoji:hover {
+            transform: scale(1.1);
+        }
+
+        .light-ray {
+            position: absolute;
+            width: 4px;
+            height: 60px;
+            background: linear-gradient(to bottom, rgba(255,255,255,1), rgba(255,255,255,0));
+            pointer-events: none;
+            animation: rayExpand 0.5s ease-out;
+        }
+
+        @keyframes rayExpand {
+            from {
+                height: 0;
+                opacity: 1;
+            }
+            to {
+                height: 60px;
+                opacity: 0;
+            }
+        }
+
+        .praise {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            color: white;
+            font-weight: bold;
+            text-shadow: 3px 3px 10px rgba(0,0,0,0.5);
+            z-index: 100;
+            animation: praiseAnim 1s ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes praiseAnim {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 0;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.2);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0;
+            }
+        }
+
+        /* 結果画面 */
+        #resultScreen {
+            text-align: center;
+        }
+
+        .result-title {
+            font-size: 2.5rem;
+            color: white;
+            margin-bottom: 2rem;
+            text-shadow: 2px 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .final-score {
+            font-size: 5rem;
+            color: #ffeb3b;
+            font-weight: bold;
+            text-shadow: 3px 3px 10px rgba(0,0,0,0.5);
+            margin-bottom: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- タイトル画面 -->
+    <div id="titleScreen" class="screen active">
+        <h1 class="title">かびるんるんゲーム</h1>
+        <button class="btn" onclick="startGame()">スタート</button>
+    </div>
+
+    <!-- ゲーム画面 -->
+    <div id="gameScreen" class="screen">
+        <div class="game-ui">
+            <div class="timer">残り: <span id="timeLeft">60</span>秒</div>
+            <div class="score">スコア: <span id="currentScore">0</span></div>
+        </div>
+        <button class="quit-btn" onclick="quitGame()">あきらめる</button>
+        <div class="game-area" id="gameArea"></div>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="resultScreen" class="screen">
+        <h2 class="result-title">ゲーム終了！</h2>
+        <div class="final-score" id="finalScore">0</div>
+        <button class="btn" onclick="backToTitle()">遊んでくれてありがとう</button>
+    </div>
+
+    <script>
+        let score = 0;
+        let timeLeft = 60;
+        let gameInterval;
+        let timerInterval;
+        let emojisOnScreen = 0;
+        
+        // const emojiList = ['🌟', '⭐', '✨', '💫', '🎈', '🎉', '🎊', '🎁', '🍎', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🍒', '🍑', '🥝'];
+        
+        // 画像を使用する場合はこちら
+        const imageList = ['kabi1.png', 'kabi2.png', 'kabi3.png'];
+        
+        const praiseWords = [
+            'すごいすごい！',
+            'はやいね！',
+            'やったね！',
+            'さすが！',
+            'すばらしい！',
+            'かっこいい！',
+            '天才！',
+            'パーフェクト！'
+        ];
+
+        function startGame() {
+            score = 0;
+            timeLeft = 60;
+            emojisOnScreen = 0;
+            
+            document.getElementById('currentScore').textContent = score;
+            document.getElementById('timeLeft').textContent = timeLeft;
+            
+            switchScreen('gameScreen');
+            
+            spawnEmojis();
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timeLeft').textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function spawnEmojis() {
+            const gameArea = document.getElementById('gameArea');
+            const count = 5;
+            
+            for (let i = 0; i < count; i++) {
+                const emoji = document.createElement('div');
+                emoji.className = 'emoji';
+                
+                // 絵文字を使用する場合
+                //const randomEmoji = emojiList[Math.floor(Math.random() * emojiList.length)];
+                //emoji.textContent = randomEmoji;
+                
+                // 画像を使用する場合はこちらをコメント解除                
+                const randomImage = imageList[Math.floor(Math.random() * imageList.length)];
+                const img = document.createElement('img');
+                img.src = randomImage; // 画像ファイルのパスを指定
+                img.alt = 'emoji';
+                emoji.appendChild(img);
+                // 画像の場合はここまで
+                
+                const maxX = window.innerWidth - 100;
+                const maxY = window.innerHeight - 250;
+                
+                emoji.style.left = Math.random() * maxX + 'px';
+                emoji.style.top = Math.random() * maxY + 100 + 'px';
+                
+                emoji.onclick = function() {
+                    tapEmoji(this);
+                };
+                
+                gameArea.appendChild(emoji);
+                emojisOnScreen++;
+            }
+        }
+
+        function tapEmoji(emojiElement) {
+            const rect = emojiElement.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            createLightRays(centerX, centerY);
+            
+            emojiElement.remove();
+            emojisOnScreen--;
+            
+            score++;
+            document.getElementById('currentScore').textContent = score;
+            
+            if (emojisOnScreen === 0) {
+                showPraise();
+                setTimeout(() => {
+                    spawnEmojis();
+                }, 1000);
+            }
+        }
+
+        function createLightRays(x, y) {
+            const angles = [0, 60, 120, 180, 240, 300];
+            
+            angles.forEach(angle => {
+                const ray = document.createElement('div');
+                ray.className = 'light-ray';
+                ray.style.left = x + 'px';
+                ray.style.top = y + 'px';
+                ray.style.transform = `rotate(${angle}deg)`;
+                ray.style.transformOrigin = 'top center';
+                
+                document.body.appendChild(ray);
+                
+                setTimeout(() => ray.remove(), 500);
+            });
+        }
+
+        function showPraise() {
+            const praise = document.createElement('div');
+            praise.className = 'praise';
+            praise.textContent = praiseWords[Math.floor(Math.random() * praiseWords.length)];
+            
+            document.body.appendChild(praise);
+            
+            setTimeout(() => praise.remove(), 1000);
+        }
+
+        function quitGame() {
+            endGame();
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            
+            const emojis = document.querySelectorAll('.emoji');
+            emojis.forEach(emoji => emoji.remove());
+            
+            document.getElementById('finalScore').textContent = score;
+            switchScreen('resultScreen');
+        }
+
+        function backToTitle() {
+            switchScreen('titleScreen');
+        }
+
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+    </script>
+</body>
+</html>
